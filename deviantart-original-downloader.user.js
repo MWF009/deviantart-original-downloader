@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DeviantArt 原图下载器（原文件 / 多图变体 / 画廊批量）
 // @namespace    https://github.com/MWF009/deviantart-original-downloader
-// @version      2.12.2
+// @version      2.12.3
 // @description  在 DeviantArt 下载作者上传的原文件：作品页取 download 原图，多图作品的每个变体单独取；画廊/收藏页可整页批量
 // @author       MWF009
 // @license      MIT
@@ -638,6 +638,12 @@ function stripExt(name) {
       if (!linkText) {
         var img = nodes[i].querySelector("img");
         if (img) linkText = img.getAttribute("alt") || "";
+      }
+      // 缩略图 title 是「标题 by 作者」，去掉 by 后缀只留标题（作者名从 href 取，大小写不敏感）
+      if (am && am[1] && linkText) {
+        var bySuffix = " by " + am[1];
+        var byIdx = linkText.toLowerCase().lastIndexOf(bySuffix.toLowerCase());
+        if (byIdx > 0) linkText = linkText.slice(0, byIdx).trim();
       }
       out.push({
         id: id,
