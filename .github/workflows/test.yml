@@ -1,0 +1,18 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: 解析测试（真实页面 fixture → 文件条目）
+        run: node test/parse.test.js
+      - name: 命名测试（变体命名去重 + 登录态 + 重抓判断）
+        run: node test/naming.test.js
