@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DeviantArt 原图下载器（原文件 / 多图变体 / 画廊批量）
 // @namespace    https://github.com/MWF009/deviantart-original-downloader
-// @version      2.12.1
+// @version      2.12.2
 // @description  在 DeviantArt 下载作者上传的原文件：作品页取 download 原图，多图作品的每个变体单独取；画廊/收藏页可整页批量
 // @author       MWF009
 // @license      MIT
@@ -632,9 +632,16 @@ function stripExt(name) {
       if (seen[id]) continue;
       seen[id] = true;
       var am = href.match(/deviantart\.com\/([^/]+)\/(?:art|view)\//);
+      // 收藏夹等页面的缩略图链接里可能只有 <img>、没有文字，标题从 aria-label / title / img alt 兜底
+      var linkText = (nodes[i].textContent || "").replace(/\s+/g, " ").trim();
+      if (!linkText) linkText = nodes[i].getAttribute("aria-label") || nodes[i].getAttribute("title") || "";
+      if (!linkText) {
+        var img = nodes[i].querySelector("img");
+        if (img) linkText = img.getAttribute("alt") || "";
+      }
       out.push({
         id: id,
-        title: (nodes[i].textContent || "").replace(/\s+/g, " ").trim().slice(0, 60),
+        title: linkText.slice(0, 60),
         author: am ? am[1] : "",
         url: href.indexOf("http") === 0 ? href.split("?")[0] : "https://www.deviantart.com" + href.split("?")[0]
       });
