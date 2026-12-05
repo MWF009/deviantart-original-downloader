@@ -1,0 +1,12 @@
+# 本地生成物
+test/harness/index.html
+test/harness2/index.html
+test/serve.log
+
+# 下载核对产物
+test/dl/
+
+# 系统杂项
+Thumbs.db
+desktop.ini
+.DS_Store
