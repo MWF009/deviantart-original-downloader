@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DeviantArt 原图下载器（原文件 / 多图变体 / 画廊批量）
 // @namespace    https://github.com/MWF009/deviantart-original-downloader
-// @version      2.12.3
+// @version      2.12.4
 // @description  在 DeviantArt 下载作者上传的原文件：作品页取 download 原图，多图作品的每个变体单独取；画廊/收藏页可整页批量
 // @author       MWF009
 // @license      MIT
@@ -1481,12 +1481,16 @@ function stripExt(name) {
       if (state.batch && state.batch.running) return;
       btnAuto.disabled = true;
       btnMore.disabled = true;
+      btnStop.disabled = false;
       btnAuto.textContent = "翻页中…";
+      state.batch = { running: true, stopped: false };
       for (var round = 0; round < 40; round++) {
+        if (state.batch.stopped) break;
         var gained = await loadMoreOnce();
         if (!gained) break;
         if (state.pageDeviations.length >= 600) break;
       }
+      state.batch.running = false;
       renderList();
     });
 
