@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DeviantArt 原图下载器（原文件 / 多图变体 / 画廊批量）
 // @namespace    https://github.com/MWF009/deviantart-original-downloader
-// @version      2.12.0
+// @version      2.12.1
 // @description  在 DeviantArt 下载作者上传的原文件：作品页取 download 原图，多图作品的每个变体单独取；画廊/收藏页可整页批量
 // @author       MWF009
 // @license      MIT
@@ -1438,7 +1438,7 @@ function stripExt(name) {
     // 往下滚一屏，等加载，再把新出现的作品收进来；返回新增数量
     async function loadMoreOnce() {
       var before = state.pageDeviations.length;
-      window.scrollTo(0, document.body.scrollHeight);
+      window.scrollTo(0, Math.max(document.body.scrollHeight, document.documentElement.scrollHeight));
       await sleep(1200);
       // 有些页面是「加载更多」按钮而不是无限滚动
       var candidates = document.querySelectorAll("button, a");
