@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DeviantArt 原图下载器（原文件 / 多图变体 / 画廊批量）
 // @namespace    https://github.com/MWF009/deviantart-original-downloader
-// @version      2.12.4
+// @version      2.13.0
 // @description  在 DeviantArt 下载作者上传的原文件：作品页取 download 原图，多图作品的每个变体单独取；画廊/收藏页可整页批量
 // @author       MWF009
 // @license      MIT
@@ -49,6 +49,11 @@ save:
   folder:
     title: 按作者/画廊建子文件夹
     description: 默认关。打开会存到 DeviantArt/<作者>/<画廊>/，但会改用浏览器下载接口
+    type: checkbox
+    default: false
+  metadata:
+    title: 旁挂元数据 .json
+    description: 下载作品时顺带存一个同名 .json，记录标题、作者、发布日期、标签
     type: checkbox
     default: false
 batch:
@@ -437,6 +442,17 @@ function stripExt(name) {
     return sanitizeName(t);
   }
 
+  /** 从 dev / extended 里宽松地取标签：结构不对就返回空数组，不报错 */
+  function extractTags(dev, ext) {
+    var tags = (ext && ext.tags) || (dev && dev.tags);
+    if (!Array.isArray(tags)) return [];
+    return tags.map(function (t) {
+      if (typeof t === "string") return t;
+      if (t && typeof t === "object") return t.name || t.tag_name || t.tagName || t.text || "";
+      return "";
+    }).filter(Boolean);
+  }
+
   /**
    * 一张作品 → 若干可下载条目。
    * 主作品优先取 download.url（作者原文件，配额允许时）；
@@ -576,7 +592,24 @@ function stripExt(name) {
       locked: locked,
       quotaRemaining: quotaRemaining,
       quotaReset: quota && quota.resetInterval ? quota.resetInterval : "",
+      publishedTime: dev.publishedTime || "",
+      tags: extractTags(dev, ext),
+      stats: dev.stats || null,
       items: items
+    };
+  }
+
+  /** 作品 → 旁挂元数据（标题 / 作者 / 日期 / 链接 / 标签 / 浏览收藏数） */
+  function metadataFor(model) {
+    return {
+      title: model.title || "",
+      author: model.author || "",
+      deviationId: String(model.id || ""),
+      url: model.url || "",
+      publishedTime: model.publishedTime || "",
+      isMature: !!model.isMature,
+      tags: model.tags || [],
+      stats: model.stats || null
     };
   }
 
@@ -814,6 +847,20 @@ function stripExt(name) {
       case "psd": return "image/vnd.adobe.photoshop";
       default: return "application/octet-stream";
     }
+  }
+
+  /** 旁挂元数据 .json：跟主图同名的 .json，记录标题/作者/日期/标签/浏览数 */
+  function saveMetadata(model) {
+    var item = model.items && model.items[0];
+    if (!item) return;
+    var json = JSON.stringify(metadataFor(model), null, 2);
+    var filename = item.baseName + ".json";
+    var conf = cfg();
+    if (conf.folder) {
+      var dir = folderPathFor(state.folderName);
+      if (dir) filename = dir + "/" + filename;
+    }
+    saveViaAnchor(json, filename, "application/json");
   }
 
   /**
@@ -1083,6 +1130,7 @@ function stripExt(name) {
       fetchDelay: isFinite(fetchDelay) && fetchDelay >= 0 ? fetchDelay : 600,
       limit: isFinite(limit) && limit > 0 ? limit : 30,
       folder: gmGet("save.folder", false) === true,
+      metadata: gmGet("save.metadata", false) === true,
       redownload: gmGet("batch.redownload", false) === true,
       stopOnQuota: gmGet("batch.stopOnQuota", true) !== false
     };
@@ -1370,6 +1418,7 @@ function stripExt(name) {
       if (btn) btn.disabled = false;
       if (conf.delay) await sleep(conf.delay);
     }
+    if (conf.metadata) saveMetadata(model);
   }
 
   function copyLinks(model) {
@@ -1556,6 +1605,7 @@ function stripExt(name) {
             await downloadOne(it, it.options[0], {});
             if (conf.delay) await sleep(conf.delay);
           }
+          if (conf.metadata) saveMetadata(model);
           okCount += 1;
           if (degradedHere) degraded += 1;
           markDoneId(d.id);
@@ -1760,6 +1810,8 @@ function stripExt(name) {
       stateFromInitApi: stateFromInitApi,
       candidatesFromMedia: candidatesFromMedia,
       buildItems: buildItems,
+      extractTags: extractTags,
+      metadataFor: metadataFor,
       folderPathFor: folderPathFor,
             fileNameFor: fileNameFor,
       stemFromFilename: stemFromFilename,

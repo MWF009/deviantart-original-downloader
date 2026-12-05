@@ -16,3 +16,5 @@ jobs:
         run: node test/parse.test.js
       - name: 命名测试（变体命名去重 + 登录态 + 重抓判断）
         run: node test/naming.test.js
+      - name: 元数据测试（标题/作者/日期/标签提取）
+        run: node test/metadata.test.js
