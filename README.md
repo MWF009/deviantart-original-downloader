@@ -1,13 +1,13 @@
 # DeviantArt 原图下载器
 
-脚本猫 / 篡改猴用户脚本。在 DeviantArt 作品页取**作者上传的原文件**（多图作品的每个变体单独取），在画廊 / 收藏页可整页批量。
+脚本猫（ScriptCat）用户脚本。在 DeviantArt 作品页取**作者上传的原文件**（多图作品的每个变体单独取），在画廊 / 收藏页可整页批量。
 
-装好脚本管理器后点这里安装 → **[deviantart-original-downloader.user.js](https://raw.githubusercontent.com/MWF009/deviantart-original-downloader/main/deviantart-original-downloader.user.js)**
+装好脚本猫后点这里安装 → **[deviantart-original-downloader.user.js](https://raw.githubusercontent.com/MWF009/deviantart-original-downloader/main/deviantart-original-downloader.user.js)**
 
 ## 装
 
-1. 装一个脚本管理器：[脚本猫（ScriptCat）](https://docs.scriptcat.org/) 或 篡改猴（Tampermonkey）。
-2. 打开上面那条安装链接，在脚本管理器里确认安装即可（也可以手动新建脚本，把 `deviantart-original-downloader.user.js` 的内容贴进去保存）。
+1. 装脚本猫（ScriptCat）：<https://docs.scriptcat.org/>。
+2. 打开上面那条安装链接，在脚本猫里确认安装即可（也可以手动新建脚本，把 `deviantart-original-downloader.user.js` 的内容贴进去保存）。
 3. 打开作品页，右下角出现面板。
 
 ## 文件名
