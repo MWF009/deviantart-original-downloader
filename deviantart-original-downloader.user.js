@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DeviantArt 原图下载器（原文件 / 多图变体 / 画廊批量）
 // @namespace    https://github.com/MWF009/deviantart-original-downloader
-// @version      2.11.0
+// @version      2.12.0
 // @description  在 DeviantArt 下载作者上传的原文件：作品页取 download 原图，多图作品的每个变体单独取；画廊/收藏页可整页批量
 // @author       MWF009
 // @license      MIT
@@ -1218,6 +1218,8 @@ function stripExt(name) {
       var when = new Date(doneMap[model.id]);
       ui.body.appendChild(el("div", "daod-meta", "以前下载过这张（" + when.getFullYear() + "-" + (when.getMonth() + 1) + "-" + when.getDate() + "）"));
     }
+    var usable = model.items.filter(function (i) { return i.options.length > 0; });
+
     if (model.locked) {
       ui.body.appendChild(el("div", "daod-tip bad", "这个作品受订阅/付费限制，拿不到清晰版本。"));
     } else if (model.blurredOnly) {
@@ -1232,6 +1234,10 @@ function stripExt(name) {
           ? "原文件下载配额已用完（" + resetLabel + "）。这张拿到的是原尺寸图——未经重采样，像素与作者上传的一致。"
           : "原文件下载配额已用完（" + resetLabel + "），现在只能拿重采样版。";
       ui.body.appendChild(el("div", "daod-tip", quotaText));
+    } else if (!usable.length) {
+      ui.body.appendChild(
+        el("div", "daod-tip", "这件作品没有可下载的图片 / 视频 / 文档——可能是文学、文字或状态帖，脚本不下载这类。")
+      );
     } else if (!model.hasOriginalFile) {
       var anyRaw = model.items.some(function (i) { return i.options.length && i.options[0].quality === "fullview"; });
       if (model.downloadable) {
@@ -1251,7 +1257,6 @@ function stripExt(name) {
 
     model.items.forEach(function (item) { ui.body.appendChild(renderRow(item)); });
 
-    var usable = model.items.filter(function (i) { return i.options.length > 0; });
     var btnAll = el("button", "daod-btn", usable.length > 1 ? "全部下载（" + usable.length + "）" : "下载");
     var btnCopy = el("button", "daod-btn ghost", "复制链接");
     btnAll.disabled = usable.length === 0;
@@ -1478,6 +1483,7 @@ function stripExt(name) {
       btnStop.disabled = false;
       state.batch = { running: true, stopped: false };
       var okCount = 0, failCount = 0, degraded = 0, quotaStop = false;
+      var batchNames = {}; // 跨作品去重：两个不同作品同名时补序号，别让浏览器存成「xxx (1).jpg」
 
       for (var i = 0; i < todo.length; i++) {
         if (state.batch.stopped) break;
@@ -1518,6 +1524,14 @@ function stripExt(name) {
           for (var k = 0; k < items.length; k++) {
             if (state.batch.stopped) break;
             var it = items[k];
+            // 跨作品同名：第二个同名作品的文件名补序号，避免浏览器自动加 (1)
+            if (batchNames[it.baseName]) {
+              var bn = batchNames[it.baseName] + 1;
+              batchNames[it.baseName] = bn;
+              it.baseName = it.baseName + " " + bn;
+            } else {
+              batchNames[it.baseName] = 1;
+            }
             if (conf.onlyOriginal && it.options[0].quality !== "original") {
               if (st) st.textContent = "跳过（无原文件）";
               continue;
@@ -1641,6 +1655,29 @@ function stripExt(name) {
     setInterval(changed, 1500);
   }
 
+  /** 拼一份诊断信息，出问题时复制给作者，方便定位 */
+  function diagnosticsText() {
+    var lines = [];
+    var meta = (typeof GM_info !== "undefined" && GM_info.script) ? GM_info.script : null;
+    lines.push("DeviantArt 原图下载器" + (meta && meta.version ? " v" + meta.version : ""));
+    if (typeof location !== "undefined") lines.push("URL: " + location.href);
+    if (typeof navigator !== "undefined") lines.push("UA: " + navigator.userAgent);
+    var sess = state.docState && state.docState.session;
+    lines.push("登录: " + (sess ? (sess.isLoggedIn ? "已登录" + (sess.username ? ":" + sess.username : "") : "未登录") : "未知"));
+    var dm = state.doneMap || loadDoneMap();
+    lines.push("下载记录: " + Object.keys(dm).length + " 条");
+    if (state.model) {
+      lines.push("当前作品: " + state.model.id + " / " + (state.model.author || "-") + " / " + (state.model.title || "-") + " / " + state.model.items.length + " 条目");
+      lines.push("可下载条目: " + state.model.items.filter(function (i) { return i.options.length; }).length);
+    }
+    if (state.lastRun) {
+      lines.push("上一轮: 成功 " + state.lastRun.ok + " 失败 " + state.lastRun.fail +
+        (state.lastRun.degraded ? " 降级 " + state.lastRun.degraded : "") +
+        (state.lastRun.quotaStop ? " 配额停" : ""));
+    }
+    return lines.join("\n");
+  }
+
   var booted = false;
 
   function boot() {
@@ -1664,6 +1701,11 @@ function stripExt(name) {
       });
       GM_registerMenuCommand("设置（间隔 / 子文件夹 / 只下原文件 / 每页上限）", function () {
         if (typeof CAT_userConfig === "function") CAT_userConfig();
+      });
+      GM_registerMenuCommand("复制诊断信息", function () {
+        var text = diagnosticsText();
+        if (typeof GM_setClipboard === "function") GM_setClipboard(text);
+        else if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
       });
       GM_registerMenuCommand("清空下载记录（" + Object.keys(loadDoneMap()).length + " 条）", function () {
         gmSet(DONE_KEY, {});
