@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DeviantArt 原图下载器（原文件 / 多图变体 / 画廊批量）
 // @namespace    https://github.com/MWF009/deviantart-original-downloader
-// @version      2.13.0
+// @version      2.13.1
 // @description  在 DeviantArt 下载作者上传的原文件：作品页取 download 原图，多图作品的每个变体单独取；画廊/收藏页可整页批量
 // @author       MWF009
 // @license      MIT
@@ -1316,7 +1316,7 @@ function stripExt(name) {
       }
     }
 
-    model.items.forEach(function (item) { ui.body.appendChild(renderRow(item)); });
+    model.items.forEach(function (item) { ui.body.appendChild(renderRow(item, model)); });
 
     var btnAll = el("button", "daod-btn", usable.length > 1 ? "全部下载（" + usable.length + "）" : "下载");
     var btnCopy = el("button", "daod-btn ghost", "复制链接");
@@ -1328,7 +1328,7 @@ function stripExt(name) {
     ui.foot.appendChild(btnCopy);
   }
 
-  function renderRow(item) {
+  function renderRow(item, model) {
     var row = el("div", "daod-row");
     row.dataset.key = item.key;
     var head = el("div", "daod-rowhead");
@@ -1362,6 +1362,7 @@ function stripExt(name) {
           st.textContent = size ? "已保存 " + humanBytes(size) : "已保存";
           btn.textContent = "再下载";
           btn.disabled = false;
+          if (cfg().metadata && model && item.key === "main") saveMetadata(model);
         },
         fail: function (msg) {
           clearInterval(ticker.timer);
